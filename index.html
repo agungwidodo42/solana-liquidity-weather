@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solana Liquidity Weather — daily market report generator</title>
+<meta name="description" content="Turns live Solana pool data by CoinGecko into a daily liquidity weather report: regime score, volume windows, DEX deep-dive, pool explorer, share card and thread generator.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://api.geckoterminal.com https://pro-api.coingecko.com; img-src 'self' data:; base-uri 'self'; form-action 'self'">
+<style>
+:root{--bg:#060f18;--card:#0c1a28;--card2:#0a1622;--line:#1d3448;--text:#eaf4fa;--muted:#94aabd;--sun:#ffc857;--teal:#2dd4bf;--red:#fb7185;--blue:#38bdf8;--violet:#a78bfa}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 540px at 85% -10%,#155e75,transparent 60%),radial-gradient(800px 500px at -10% 20%,#1e1b4b,transparent 55%),var(--bg);color:var(--text)}
+.wrap{max-width:1180px;margin:auto;padding:30px 18px 60px}
+header{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end}
+h1{font-size:clamp(32px,5.4vw,56px);margin:8px 0;line-height:1.02;letter-spacing:-.02em}h1 span{background:linear-gradient(90deg,var(--sun),#ff9f43);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:20px;margin:0 0 4px}h3{margin:0 0 10px;font-size:16px}.lede{color:var(--muted);max-width:760px;line-height:1.6}
+button{background:linear-gradient(135deg,var(--teal),#14b8a6);color:#03211c;border:0;border-radius:11px;padding:10px 16px;font-weight:700;cursor:pointer;transition:transform .15s,filter .15s}
+button:hover{filter:brightness(1.1);transform:translateY(-1px)}button.ghost{background:rgba(255,255,255,.03);color:var(--text);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.card{background:linear-gradient(180deg,rgba(16,34,52,.92),rgba(10,22,34,.94));border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 55px rgba(0,0,0,.28);animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.big{font-size:58px;font-weight:800;letter-spacing:-.02em}.muted{color:var(--muted)}.small{font-size:13px}
+.scorebar{height:13px;background:#12293d;border-radius:99px;overflow:hidden}.scorebar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--teal),var(--sun));transition:width .9s cubic-bezier(.2,.8,.2,1)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid rgba(29,52,72,.75);text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.pos{color:var(--teal)}.neg{color:var(--red)}
+.bar{height:10px;background:#12293d;border-radius:99px;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),#ff9f43);transition:width .8s ease}
+textarea{width:100%;min-height:190px;background:#07131f;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;line-height:1.55;font:inherit;font-size:14px}
+input,select{background:#07131f;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:14px}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(45,212,191,.5);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:5px 11px;color:var(--muted);font-size:13px;background:rgba(255,255,255,.03)}
+.hero{border:1px solid #2a4a63;background:linear-gradient(135deg,rgba(22,78,99,.6),rgba(13,27,40,.96));border-radius:22px;padding:24px;margin-top:18px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.headline{font-size:clamp(23px,3.2vw,36px);line-height:1.25;font-weight:800;letter-spacing:-.01em}
+.insight{border-left:3px solid var(--sun);padding:9px 13px;margin:10px 0;background:rgba(255,255,255,.03);border-radius:0 10px 10px 0}.insight b{color:var(--sun)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab{background:rgba(255,255,255,.03);color:var(--muted);border:1px solid var(--line)}.tab.on{background:linear-gradient(135deg,var(--sun),#ff9f43);color:#2a1a00;border-color:transparent}
+tr.clickable{cursor:pointer;transition:background .15s}tr.clickable:hover{background:rgba(56,189,248,.08)}
+svg.chart{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font-size:12px}.chart .val{fill:var(--text);font-weight:700}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+dialog{background:var(--card);color:var(--text);border:1px solid #2a4a63;border-radius:20px;padding:0;max-width:min(560px,92vw);width:100%;box-shadow:0 40px 100px rgba(0,0,0,.55)}
+dialog::backdrop{background:rgba(2,8,14,.72);backdrop-filter:blur(3px)}
+.modal{padding:24px}.modal h2{font-size:26px}.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin:16px 0}.kv div{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kv b{display:block;font-size:17px;margin-top:2px}
+a{color:var(--blue)}footer{color:var(--muted);font-size:13px;line-height:1.65;margin-top:26px}canvas#card{width:100%;border-radius:14px;border:1px solid var(--line)}
+.scrollx{overflow-x:auto}.delta-up{color:var(--teal);font-weight:800}.delta-down{color:var(--red);font-weight:800}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}.big{font-size:44px}}
+@media(max-width:640px){.wrap{padding:20px 12px 48px}table{font-size:13px}.kv{grid-template-columns:1fr 1fr}.card{padding:16px}}
+</style></head><body><div class="wrap">
+<header><div><div class="pill">Long Tail · Analytics, Data &amp; Media</div><h1>Solana Liquidity <span>Weather</span></h1>
+<p class="lede">A daily market report generator. It reads live Solana pool data, classifies the liquidity regime, profiles volume windows, pool age cohorts and DEX venues, then writes the shareable story — card, thread and newsletter copy — with every number traceable to the data.</p></div>
+<div class="row"><button id="refresh">Refresh live data</button></div></header>
+<p id="status" class="muted">Loading live Solana pools… Data by CoinGecko.</p>
+<section class="hero"><div class="muted">Today's headline insight</div><div class="headline" id="headline">Reading the liquidity sky…</div><p class="muted" id="confidence"></p><p class="small" id="historyDelta"></p></section>
+
+<section class="grid">
+ <div class="card"><div class="muted">Today's weather</div><div class="big" id="label">—</div><div class="scorebar"><i id="scoreFill" style="width:0%"></i></div><p><b id="score">—</b>/100 weather score</p><p class="muted small" id="scoreWhy"></p></div>
+ <div class="card"><h3>Sampled market</h3><div id="market"></div></div>
+ <div class="card"><h3>Regime signals</h3><div id="signals"></div></div>
+</section>
+
+<section class="grid2">
+ <div class="card"><h2>Volume windows</h2><p class="muted small">Where in the last 24h did volume actually happen? Segments derived from the API's cumulative 1h/6h/24h windows in this snapshot — not a historical series.</p><div id="volChart"></div></div>
+ <div class="card"><h2>Median price move by window</h2><p class="muted small">Median pool price change across 5m → 24h windows in the current snapshot. A rising staircase means momentum is broadening; a falling one means the move is fading.</p><div id="moveChart"></div></div>
+</section>
+
+<section class="grid2">
+ <div class="card"><h2>Age-cohort liquidity profile</h2><p class="muted small">How deep is liquidity at each pool age? Deep = reserve ≥ $10K. Bars = share of 24h volume.</p><div id="cohortChart"></div><div id="cohorts"></div></div>
+ <div class="card"><h2>Weather history</h2><p class="muted small">One snapshot per day, saved only in your browser (localStorage). First visit starts the record — nothing is backfilled or invented.</p><div id="historyChart"></div><p class="small" id="historyNote"></p></div>
+</section>
+
+<section class="card" style="margin-top:14px"><h2>DEX deep-dive</h2><p class="muted small">Venue comparison across sampled pools: volume and reserve share, pool count, median depth, turnover, and how concentrated each venue is in its single biggest pool.</p>
+<div class="scrollx"><div id="dexTable"></div></div></section>
+
+<section class="card" style="margin-top:14px"><h2>Pool explorer</h2>
+<p class="muted small">Search, filter and sort every sampled pool. Click any pool for its detail panel.</p>
+<div class="row" style="margin-bottom:12px">
+ <div class="tabs" id="feedTabs">
+  <button class="tab on" data-feed="all">All feeds</button><button class="tab" data-feed="trending">Trending</button><button class="tab" data-feed="new">New</button><button class="tab" data-feed="top">Top</button>
+ </div>
+ <input id="search" type="search" placeholder="Search token, DEX, address…" style="flex:1;min-width:180px">
+ <select id="dexFilter"><option value="all">All DEXes</option></select>
+ <select id="minReserve"><option value="0">Any reserve</option><option value="1000">Reserve ≥ $1K</option><option value="10000">Reserve ≥ $10K</option><option value="100000">Reserve ≥ $100K</option></select>
+ <select id="sortBy"><option value="volume">Sort: 24h volume</option><option value="reserve">Sort: reserve</option><option value="change">Sort: gainers</option><option value="losers">Sort: losers</option><option value="turnover">Sort: turnover</option><option value="newest">Sort: newest</option></select>
+</div>
+<p class="muted small" id="explorerCount"></p>
+<div class="scrollx"><div id="explorer"></div></div></section>
+
+<section class="grid">
+ <div class="card"><h3>Top movers · reserve ≥ $5K</h3><div id="movers"></div></div>
+ <div class="card"><h3>Hottest by 24h volume</h3><div id="hottest"></div></div>
+</section>
+
+<section class="grid">
+ <div class="card"><h3>Share card</h3><canvas id="card" width="1200" height="675"></canvas><p class="row"><button id="downloadCard">Download PNG</button></p></div>
+ <div class="card"><h3>Report generator</h3><textarea id="report"></textarea>
+ <p class="row"><button id="copyThread">Copy X thread</button><button class="ghost" id="copyReport">Copy report</button><button class="ghost" id="downloadMd">Download .md</button></p>
+ <p class="muted" id="copyStatus"></p></div>
+</section>
+<section class="grid"><div class="card"><h3>What the numbers mean</h3><div id="insights"></div></div>
+<div class="card"><h3>Embed for writers</h3><p class="muted">Paste into a newsletter or blog after publishing this page.</p><textarea id="embed" style="min-height:110px"></textarea><p><button class="ghost" id="copyEmbed">Copy embed snippet</button></p></div></section>
+
+<section class="card" style="margin-top:14px"><h3>Optional Pro mode</h3>
+<p class="muted">Live data above needs no key (CoinGecko's public GeckoTerminal API). Paste your own CoinGecko Pro/Analyst key to add the megafilter feed. It is validated with <code>/ping</code>, kept only in this tab's session storage, and sent only to pro-api.coingecko.com.</p>
+<div class="row"><input id="apiKey" type="password" placeholder="CoinGecko API key (visitor-supplied)" autocomplete="off" style="width:min(420px,100%)"><button id="connect">Connect Pro</button><span class="muted" id="proStatus"></span></div></section>
+
+<footer><p><b>Data by CoinGecko.</b> Pools sampled from trending, new and top Solana feeds on GeckoTerminal; this is a sampled view, not the whole chain. Window charts use the cumulative 1h/6h/24h windows inside the current snapshot — segments are derived by subtraction and labelled, never presented as a historical time series. Weather history is your browser's own daily snapshots. Weather score = breadth 30 + median momentum 20 + turnover 20 + buy pressure 15 + freshness balance 15, computed locally and shown in full. Not financial advice.</p>
+<p>Built for the Superteam × CoinGecko Long Tail hackathon, Analytics, Data &amp; Media track. Solana is used through live onchain pool, reserve, volume and transaction data.</p></footer>
+</div>
+
+<dialog id="poolDialog"><div class="modal">
+<div class="row" style="justify-content:space-between"><div><div class="muted small" id="dDex"></div><h2 id="dName">Pool</h2></div><button class="ghost" id="dClose">Close</button></div>
+<div class="kv" id="dKv"></div>
+<p class="small muted" id="dFeeds"></p>
+<p class="row"><a id="dLink" href="#" target="_blank" rel="noopener"><button>Open on GeckoTerminal</button></a></p>
+<p class="small muted">Live snapshot values at page load. Data by CoinGecko. Not financial advice.</p>
+</div></dialog>
+
+<script type="module">
+import {parsePools,weatherReport,reportText,threadText,fmtUsd,pct,insights,embedSnippet,windowProfile,dexComparison,filterPools,poolDetail,ageLabel,makeSnapshot,mergeSnapshot,scoreDelta} from './logic.mjs';
+const GT='https://api.geckoterminal.com/api/v2', PRO='https://pro-api.coingecko.com/api/v3';
+const $=id=>document.getElementById(id);
+let report=null, pools=[], proKey=sessionStorage.getItem('cgKey')||'';
+const state={feed:'all',query:'',dex:'all',minReserve:0,sort:'volume'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const signed=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
+async function getJson(url,headers={}){const r=await fetch(url,{headers:{accept:'application/json',...headers}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+async function load(){
+ $('status').textContent='Loading live Solana pools… Data by CoinGecko.';
+ try{
+  const feeds=[['trending','trending_pools'],['new','new_pools'],['top','pools']];
+  const jobs=feeds.map(([n,p])=>getJson(`${GT}/networks/solana/${p}?include=base_token,quote_token,dex&page=1`));
+  const names=feeds.map(f=>f[0]);
+  if(proKey){jobs.push(getJson(`${PRO}/onchain/pools/megafilter?page=1&networks=solana&include=base_token,quote_token,dex&sort=h24_volume_usd_desc`,{'x-cg-pro-api-key':proKey}));names.push('megafilter');}
+  pools=parsePools(await Promise.all(jobs),names);
+  report=weatherReport(pools); render();
+  $('status').textContent=`Live · ${pools.length} unique Solana pools · updated ${new Date().toLocaleTimeString()} · Data by CoinGecko`;
+ }catch(e){$('status').textContent='Live data could not be loaded ('+e.message+'). Hit Refresh to retry. Data by CoinGecko.';}
+}
+const rows=(list,fn)=>'<table>'+list.map(fn).join('')+'</table>';
+const poolRow=(p,cells)=>`<tr class="clickable" data-pool="${esc(p.id)}" title="Click for pool detail">${cells}</tr>`;
+
+function barChart(items,{color='#ffc857',fmt=v=>v}={}){
+ const max=Math.max(...items.map(i=>Math.abs(i.value)),1e-9), W=520,H=items.length*44+16;
+ return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`+items.map((it,i)=>{
+  const y=10+i*44,w=Math.max(2,Math.abs(it.value)/max*300);
+  return `<text x="0" y="${y+16}">${esc(it.label)}</text><rect x="110" y="${y}" width="${w}" height="20" rx="6" fill="${it.color||color}"><animate attributeName="width" from="0" to="${w}" dur="0.7s" fill="freeze"/></rect><text class="val" x="${118+w}" y="${y+16}">${esc(fmt(it.value))}</text>`;
+ }).join('')+'</svg>';
+}
+function divergingChart(items){
+ const max=Math.max(...items.map(i=>Math.abs(i.value)),1), W=520,H=items.length*44+16, mid=300;
+ return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img"><line x1="${mid}" y1="4" x2="${mid}" y2="${H-4}" stroke="#2a4a63"/>`+items.map((it,i)=>{
+  const y=10+i*44,w=Math.max(2,Math.abs(it.value)/max*170),x=it.value>=0?mid:mid-w;
+  return `<text x="0" y="${y+16}">${esc(it.label)}</text><rect x="${x}" y="${y}" width="${w}" height="20" rx="6" fill="${it.value>=0?'#2dd4bf':'#fb7185'}"><animate attributeName="width" from="0" to="${w}" dur="0.7s" fill="freeze"/></rect><text class="val" x="${it.value>=0?mid+w+8:mid-w-8}" y="${y+16}" text-anchor="${it.value>=0?'start':'end'}">${signed(it.value)}</text>`;
+ }).join('')+'</svg>';
+}
+function historyChart(list){
+ if(list.length<2)return `<p class="muted">Snapshot saved for today (${list[0]?.score??'—'}/100 ${esc(list[0]?.label||'')}). Come back tomorrow and the score trend starts here — built from your real visits, never backfilled.</p>`;
+ const W=520,H=190,pad=34,max=100;
+ const pts=list.map((s,i)=>[pad+i*(W-2*pad)/(list.length-1),H-30-(s.score/max)*(H-60)]);
+ const line=pts.map(p=>p.join(',')).join(' ');
+ return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">
+ <line x1="${pad}" y1="${H-30}" x2="${W-pad}" y2="${H-30}" stroke="#2a4a63"/>
+ <polyline points="${line}" fill="none" stroke="#ffc857" stroke-width="3" stroke-linejoin="round"/>
+ ${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#2dd4bf"/><text class="val" x="${p[0]}" y="${p[1]-12}" text-anchor="middle">${list[i].score}</text><text x="${p[0]}" y="${H-10}" text-anchor="middle">${list[i].day.slice(5)}</text>`).join('')}
+ </svg>`;
+}
+
+function render(){
+ const r=report;
+ $('label').textContent=r.label; $('score').textContent=r.score; $('scoreFill').style.width=r.score+'%';
+ $('scoreWhy').textContent=`Breadth ${r.parts.breadth.toFixed(0)}/30 · momentum ${r.parts.momentum.toFixed(0)}/20 · turnover ${r.parts.turnover.toFixed(0)}/20 · buy pressure ${r.parts.buyPressure.toFixed(0)}/15 · freshness ${r.parts.freshness.toFixed(0)}/15`;
+ $('market').innerHTML=rows([['Pools sampled',r.poolCount],['Reserves',fmtUsd(r.totalReserve)],['24h volume',fmtUsd(r.totalVolume)],['Turnover',r.turnover.toFixed(2)+'x'],['Top-5 reserve share',pct(r.top5Share)]],x=>`<tr><td class="muted">${x[0]}</td><td><b>${x[1]}</b></td></tr>`);
+ $('signals').innerHTML=rows([['Pools green 24h',pct(r.breadth)],['Median 24h move',signed(r.medChange)],['Buy pressure',pct(r.buyPressure)],['Fresh (<24h) volume share',pct(r.freshShare)]],x=>`<tr><td class="muted">${x[0]}</td><td><b>${x[1]}</b></td></tr>`);
+
+ const wp=windowProfile(pools);
+ $('volChart').innerHTML=wp.hasWindows
+  ? barChart(wp.volumeWindows.map(w=>({label:w.label,value:w.volume})),{fmt:v=>fmtUsd(v)})
+    +`<p class="small muted">${wp.volumeWindows.map(w=>`${w.label}: ${pct(w.share)} of 24h volume`).join(' · ')}</p>`
+  : '<p class="muted">Window volume not present in this API response; 24h totals above still apply.</p>';
+ $('moveChart').innerHTML=divergingChart(wp.medianChange);
+
+ $('cohortChart').innerHTML=barChart(r.cohorts.map(c=>({label:c.label,value:c.volumeShare*100,color:'#38bdf8'})),{fmt:v=>v.toFixed(0)+'%'});
+ $('cohorts').innerHTML='<table><tr><th>Age</th><th>Pools</th><th>Median reserve</th><th>Deep</th><th>Vol share</th></tr>'+r.cohorts.map(c=>`<tr><td>${c.label}</td><td>${c.count}</td><td>${fmtUsd(c.medianReserve)}</td><td>${pct(c.deepShare)}</td><td>${pct(c.volumeShare)}</td></tr>`).join('')+'</table>';
+
+ // Weather history (visitor's own daily snapshots)
+ let hist=[]; try{hist=JSON.parse(localStorage.getItem('slw-history')||'[]');}catch(e){}
+ hist=mergeSnapshot(hist,makeSnapshot(r));
+ try{localStorage.setItem('slw-history',JSON.stringify(hist));}catch(e){}
+ $('historyChart').innerHTML=historyChart(hist);
+ const d=scoreDelta(hist);
+ $('historyNote').textContent=hist.length>1?`${hist.length} daily snapshots stored in this browser.`:'Day 1 of your local record.';
+ $('historyDelta').innerHTML=d?`Score vs ${esc(d.from.day)}: <span class="${d.delta>=0?'delta-up':'delta-down'}">${d.delta>=0?'+':''}${d.delta} points</span> (${d.from.score} → ${d.to.score})`:'';
+
+ const dexes=dexComparison(pools);
+ $('dexTable').innerHTML='<table><tr><th>DEX</th><th>Vol share</th><th>24h volume</th><th>Pools</th><th>Median reserve</th><th>Reserve share</th><th>Turnover</th><th>Top-pool concentration</th><th>Green</th><th>Buy pressure</th><th>Fresh vol</th></tr>'
+  +dexes.map(d=>`<tr><td><b>${esc(d.dex)}</b></td><td><div class="bar"><i style="width:${Math.round(d.share*100)}%"></i></div>${pct(d.share)}</td><td>${fmtUsd(d.volume)}</td><td>${d.pools}</td><td>${fmtUsd(d.medianReserve)}</td><td>${pct(d.reserveShare)}</td><td>${d.turnover.toFixed(2)}x</td><td>${pct(d.concentration)}<br><span class="muted small">${esc(d.topPool)}</span></td><td>${pct(d.greenShare)}</td><td>${pct(d.buyPressure)}</td><td>${pct(d.freshShare)}</td></tr>`).join('')+'</table>';
+ const sel=$('dexFilter'),cur=sel.value;
+ sel.innerHTML='<option value="all">All DEXes</option>'+dexes.map(d=>`<option value="${esc(d.dex)}">${esc(d.dex)}</option>`).join('');
+ sel.value=[...sel.options].some(o=>o.value===cur)?cur:'all'; state.dex=sel.value;
+
+ renderExplorer();
+ const moverRow=p=>poolRow(p,`<td>${esc(p.name)}<br><span class="muted">${esc(p.dex)} · ${ageLabel(p)} old</span></td><td class="${p.change24>=0?'pos':'neg'}">${signed(p.change24)}</td><td>${fmtUsd(p.reserve)}</td>`);
+ $('movers').innerHTML=rows(r.movers,moverRow);
+ $('hottest').innerHTML=rows(r.hottest,p=>poolRow(p,`<td>${esc(p.name)}<br><span class="muted">${esc(p.dex)} · ${ageLabel(p)} old</span></td><td>${fmtUsd(p.volume24)}</td><td>${fmtUsd(p.reserve)}</td>`));
+ $('report').value=reportText(r);
+ const ins=insights(r); $('headline').textContent=ins[0].text; $('confidence').textContent=ins[4].text;
+ $('insights').innerHTML=ins.slice(1,4).map(i=>`<div class="insight"><b>${esc(i.title)}</b><br>${esc(i.text)}</div>`).join('');
+ $('embed').value=embedSnippet(r,location.href); drawCard(); bindPoolClicks();
+}
+
+function renderExplorer(){
+ const list=filterPools(pools,state).slice(0,30);
+ $('explorerCount').textContent=`Showing ${list.length} pool${list.length===1?'':'s'} · feed: ${state.feed}${state.query?` · search “${state.query}”`:''} · click a row for detail`;
+ $('explorer').innerHTML=list.length
+  ? '<table><tr><th>Pool</th><th>DEX</th><th>Age</th><th>Price</th><th>24h</th><th>Reserve</th><th>24h volume</th><th>Turnover</th><th>Feeds</th></tr>'
+    +list.map(p=>poolRow(p,`<td><b>${esc(p.name)}</b></td><td>${esc(p.dex)}</td><td>${ageLabel(p)}</td><td>${p.price?'$'+(p.price<0.01?p.price.toPrecision(3):p.price.toFixed(4)):'—'}</td><td class="${p.change24>=0?'pos':'neg'}">${signed(p.change24)}</td><td>${fmtUsd(p.reserve)}</td><td>${fmtUsd(p.volume24)}</td><td>${p.reserve?(p.volume24/p.reserve).toFixed(2)+'x':'—'}</td><td class="muted">${esc(p.feeds.join(', '))}</td>`)).join('')+'</table>'
+  : '<p class="muted">No pools match these filters. Loosen the search or reserve floor.</p>';
+ bindPoolClicks();
+}
+function bindPoolClicks(){
+ document.querySelectorAll('tr.clickable').forEach(tr=>{tr.onclick=()=>openPool(tr.dataset.pool);});
+}
+function openPool(id){
+ const p=pools.find(x=>x.id===id); if(!p)return;
+ const d=poolDetail(p);
+ $('dName').textContent=d.name; $('dDex').textContent=d.dex+' · Solana';
+ const kv=[['Price',d.price?'$'+(d.price<0.01?d.price.toPrecision(4):d.price.toFixed(4)):'—'],
+  ['24h change',signed(d.change24)],['1h change',signed(d.change1)],['6h change',signed(d.change6)],
+  ['Reserve (liquidity)',fmtUsd(d.reserve)],['24h volume',fmtUsd(d.volume24)],
+  ['1h volume',fmtUsd(d.volume1)],['Turnover',d.turnover.toFixed(2)+'x'],
+  ['Pool age',d.age],['FDV',fmtUsd(d.fdv)],
+  ['Buys / sells 24h',`${d.buys} / ${d.sells}`],['Buy pressure',pct(d.buyPressure)]];
+ $('dKv').innerHTML=kv.map(([k,v])=>`<div><span class="muted small">${k}</span><b>${esc(v)}</b></div>`).join('');
+ $('dFeeds').textContent='Seen in feeds: '+d.feeds.join(', ')+(d.address?' · Pool '+d.address:'');
+ $('dLink').href=d.url||'#'; $('dLink').style.display=d.url?'':'none';
+ $('poolDialog').showModal();
+}
+$('dClose').onclick=()=>$('poolDialog').close();
+$('poolDialog').addEventListener('click',e=>{if(e.target.id==='poolDialog')e.target.close();});
+
+function drawCard(){
+ const c=$('card'),x=c.getContext('2d'),r=report;
+ const g=x.createLinearGradient(0,0,1200,675);g.addColorStop(0,'#071018');g.addColorStop(1,'#164e63');x.fillStyle=g;x.fillRect(0,0,1200,675);
+ x.fillStyle='#ffc857';x.font='700 34px system-ui';x.fillText('SOLANA LIQUIDITY WEATHER',60,80);
+ x.fillStyle='#fff';x.font='800 120px system-ui';x.fillText(r.label,60,230);
+ x.font='700 54px system-ui';x.fillText(r.score+' / 100',60,310);
+ x.font='400 34px system-ui';x.fillStyle='#cfe3ee';
+ x.fillText(`${r.poolCount} pools · ${fmtUsd(r.totalReserve)} reserves · ${fmtUsd(r.totalVolume)} 24h volume`,60,400);
+ x.fillText(`${pct(r.breadth)} green · median ${signed(r.medChange)} · fresh volume ${pct(r.freshShare)}`,60,455);
+ x.font='400 30px system-ui';x.fillText(`${pct(r.top5Share)} of reserves in top 5 pools`,60,510);
+ x.fillText(r.dexes[0]?`Busiest venue: ${r.dexes[0].dex} (${pct(r.dexes[0].share)})`:'',60,560);
+ x.font='400 26px system-ui';x.fillStyle='#93a9ba';x.fillText(r.generatedAt.slice(0,10)+' · Data by CoinGecko · Not financial advice',60,625);
+}
+
+$('feedTabs').addEventListener('click',e=>{
+ const b=e.target.closest('[data-feed]'); if(!b)return;
+ document.querySelectorAll('#feedTabs .tab').forEach(t=>t.classList.toggle('on',t===b));
+ state.feed=b.dataset.feed; renderExplorer();
+});
+$('search').addEventListener('input',e=>{state.query=e.target.value;renderExplorer();});
+$('dexFilter').addEventListener('change',e=>{state.dex=e.target.value;renderExplorer();});
+$('minReserve').addEventListener('change',e=>{state.minReserve=Number(e.target.value);renderExplorer();});
+$('sortBy').addEventListener('change',e=>{state.sort=e.target.value;renderExplorer();});
+
+$('refresh').onclick=load;
+$('copyEmbed').onclick=async()=>{await navigator.clipboard.writeText($('embed').value);$('copyStatus').textContent='Embed snippet copied.';};
+$('copyThread').onclick=async()=>{await navigator.clipboard.writeText(threadText(report));$('copyStatus').textContent='X thread copied.';};
+$('copyReport').onclick=async()=>{await navigator.clipboard.writeText($('report').value);$('copyStatus').textContent='Report copied.';};
+$('downloadMd').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['# Solana Liquidity Weather\n\n'+$('report').value+'\n'],{type:'text/markdown'}));a.download='solana-liquidity-weather.md';a.click();};
+$('downloadCard').onclick=()=>{const a=document.createElement('a');a.href=$('card').toDataURL('image/png');a.download='solana-liquidity-weather.png';a.click();};
+$('connect').onclick=async()=>{
+ const key=$('apiKey').value.trim(); if(!key)return;
+ try{await getJson(PRO+'/ping',{'x-cg-pro-api-key':key});proKey=key;sessionStorage.setItem('cgKey',key);$('proStatus').textContent='Pro connected — megafilter feed added.';load();}
+ catch(e){$('proStatus').textContent='Key rejected ('+e.message+').';}
+};
+load();
+</script></body></html>
