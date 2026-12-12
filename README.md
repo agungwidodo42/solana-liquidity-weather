@@ -4,6 +4,8 @@ A daily market report generator for Solana's long tail. It reads live pool data,
 
 Built for the Superteam × CoinGecko **Long Tail** hackathon, **Analytics, Data & Media** track. This is a new, separate project from TailGuard Agent (Trading track): TailGuard screens individual pools for safety; Liquidity Weather reads the whole sampled market and produces media.
 
+**Live app:** https://agungwidodo42.github.io/solana-liquidity-weather/ · **Repo:** https://github.com/agungwidodo42/solana-liquidity-weather
+
 ## Run it
 
 Static site, no build step:
@@ -41,7 +43,15 @@ Weather score 0–100 = breadth (% pools green, 30) + median 24h momentum (20) +
 
 ## Screenshots
 
-_TODO before submit: add 2–4 screenshots (weather dashboard + charts, DEX deep-dive, pool explorer/detail, share card/report generator)._
+Live-data snapshot captured 12 Dec 2026 (Sunny, 73/100, 56 sampled pools). Numbers move with the market; open the live app for today's report.
+
+![Headline insight and weather score](screenshots/01-headline-weather.png)
+
+![Volume windows, median momentum and age-cohort charts](screenshots/02-volume-momentum-charts.png)
+
+![DEX deep-dive venue comparison](screenshots/03-dex-deep-dive.png)
+
+![Pool explorer with search, filters and sorting](screenshots/04-pool-explorer.png)
 
 ## License
 
