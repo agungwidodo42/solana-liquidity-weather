@@ -4,7 +4,7 @@ A daily market report generator for Solana's long tail. It reads live pool data,
 
 Built for the Superteam × CoinGecko **Long Tail** hackathon, **Analytics, Data & Media** track. This is a new, separate project from TailGuard Agent (Trading track): TailGuard screens individual pools for safety; Liquidity Weather reads the whole sampled market and produces media.
 
-**Live app:** https://agungwidodo42.github.io/solana-liquidity-weather/ · **Repo:** https://github.com/agungwidodo42/solana-liquidity-weather
+**Live app:** https://agungwidodo42.github.io/solana-liquidity-weather/ · **Repo:** https://github.com/agungwidodo42/solana-liquidity-weather · **Demo:** https://x.com/agungwidodo42/status/2131673565393268852
 
 ## Run it
 
